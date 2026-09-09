@@ -10,6 +10,27 @@
 
 @theme {
   --font-pretendard: Pretendard, sans-serif;
+
+  /* 빙킷 앱 색 토큰 (Bingket/constants/color-tokens.cjs LIGHT).
+     게시판 화면이 앱과 같은 색을 쓰도록 옮겨왔다. 랜딩 나머지 화면이 쓰는
+     tailwind 기본 gray를 덮지 않으려고 bk- 접두사를 붙인다. */
+  --color-bk-gray-50: #fbfbfb;
+  --color-bk-gray-100: #f6f7f7;
+  --color-bk-gray-200: #efefef;
+  --color-bk-gray-300: #d2d6d6;
+  --color-bk-gray-400: #b4bbbb;
+  --color-bk-gray-500: #929898;
+  --color-bk-gray-600: #6e7575;
+  --color-bk-gray-700: #4c5252;
+  --color-bk-gray-800: #2e3333;
+  --color-bk-gray-900: #181c1c;
+  --color-bk-green-50: #f5f8ed;
+  --color-bk-green-100: #ecf1d5;
+  --color-bk-green-200: #dce5b0;
+  --color-bk-green-400: #94bd52;
+  --color-bk-green-500: #759e38;
+  --color-bk-green-800: #3f5c1d;
+  --color-bk-danger: #cd5353;
 }
 @layer base {
   body {

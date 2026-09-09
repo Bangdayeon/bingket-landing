@@ -14,13 +14,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1,
     },
     {
-      url: `${BASE_URL}/lounge`,
+      url: `${BASE_URL}/board`,
       lastModified: new Date(),
       changeFrequency: 'hourly',
       priority: 0.9,
     },
     ...posts.map((p) => ({
-      url: `${BASE_URL}/lounge/${p.id}`,
+      url: `${BASE_URL}/board/${p.id}`,
       lastModified: new Date(p.created_at),
       changeFrequency: 'weekly' as const,
       priority: 0.7,

@@ -15,6 +15,13 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 7, // 7일
     formats: ['image/avif', 'image/webp'],
   },
+  // 라운지 → 게시판 이름 변경. 이미 색인된 /lounge 주소를 살려둔다.
+  async redirects() {
+    return [
+      { source: '/lounge', destination: '/board', permanent: true },
+      { source: '/lounge/:path*', destination: '/board/:path*', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

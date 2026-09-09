@@ -15,7 +15,6 @@ const BASE_POST: CommunityPost = {
   body: JSON.stringify([{ type: 'bingo' }]),
   likeCount: 0,
   commentCount: 0,
-  category: 'bingo_board',
   imageUrls: [],
 };
 
@@ -32,9 +31,9 @@ describe('PostCard', () => {
     };
 
     render(<PostCard post={post} />);
-    // BingoGrid는 title을 렌더링함
-    expect(screen.getByText('내 빙고')).toBeInTheDocument();
+    // 테마 이미지가 없는 폴백 그리드는 셀만 그린다 (앱 BingoPreview와 동일)
     expect(screen.getByText('운동')).toBeInTheDocument();
+    expect(screen.getByText('독서')).toBeInTheDocument();
   });
 
   it('post.bingo가 undefined이면 BingoGrid를 렌더링하지 않는다 (RLS 버그 상황)', () => {

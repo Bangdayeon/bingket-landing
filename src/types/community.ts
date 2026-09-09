@@ -1,4 +1,6 @@
-export type PostCategory = 'bingo_board' | 'bingo_achieve' | 'free';
+/* 카테고리 분류는 앱에서 빠졌다. 글이 쌓여 다시 나눌 때 되살린다.
+   함께 볼 곳: components/board/CategoryBadge.tsx, Filter.tsx, lib/community.ts */
+// export type PostCategory = 'bingo_board' | 'bingo_achieve' | 'free';
 
 export type StoredBlock =
   | { type: 'text'; value: string }
@@ -17,7 +19,7 @@ export interface CommunityPost {
   body: string;
   likeCount: number;
   commentCount: number;
-  category: PostCategory;
+  // category: PostCategory;
   bingo?: {
     id?: string;
     title?: string;

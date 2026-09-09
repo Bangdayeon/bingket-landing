@@ -15,16 +15,12 @@ interface BingoGridProps {
   grid: string;
   title?: string;
   theme?: string;
-  compact?: boolean;
 }
 
-// 메인 앱 BingoPreview의 TITLE_STYLE 값과 동일 (sm: 카드, md: 상세)
-const TITLE_STYLE = {
-  sm: { top: 30, left: 30, right: 30, fontSize: 20 },
-  md: { top: 48, left: 48, right: 48, fontSize: 18 },
-} as const;
+// 앱 BingoPreview의 TITLE_STYLE md 값. 앱은 카드·상세 모두 md를 쓴다.
+const TITLE_STYLE = { top: 48, left: 48, right: 48, fontSize: 18 } as const;
 
-export function BingoGrid({ cells, grid, title, theme, compact = false }: BingoGridProps) {
+export function BingoGrid({ cells, grid, title, theme }: BingoGridProps) {
   const [cols, rows] = grid.split('x').map(Number);
 
   const [image, setImage] = useState<string | null>(null);
@@ -50,7 +46,7 @@ export function BingoGrid({ cells, grid, title, theme, compact = false }: BingoG
   // 테마 배경 이미지 로드 성공 → 이미지 위에 제목/셀 오버레이
   if (image) {
     const cfg = GRID_CONFIGS[grid];
-    const ts = TITLE_STYLE[compact ? 'sm' : 'md'];
+    const ts = TITLE_STYLE;
 
     return (
       <div className="relative w-full overflow-hidden" style={{ aspectRatio: `${FIGMA_W} / ${FIGMA_H}` }}>
@@ -58,7 +54,7 @@ export function BingoGrid({ cells, grid, title, theme, compact = false }: BingoG
 
         {title && (
           <p
-            className="absolute font-semibold line-clamp-2 leading-tight px-3 pt-2"
+            className="absolute font-semibold line-clamp-2 leading-tight"
             style={{
               top: `${(ts.top / FIGMA_H) * 100}%`,
               left: `${(ts.left / FIGMA_W) * 100}%`,
@@ -86,7 +82,7 @@ export function BingoGrid({ cells, grid, title, theme, compact = false }: BingoG
                   height: `${(cfg.cellH / FIGMA_H) * 100}%`,
                 }}
               >
-                <span className={`text-center leading-tight text-[#181C1C] line-clamp-2 ${compact ? 'text-[11px]' : 'text-xs'}`}>
+                <span className="text-center leading-tight text-bk-gray-900 line-clamp-2 text-xs">
                   {cells[i] ?? ''}
                 </span>
               </div>
@@ -96,28 +92,21 @@ export function BingoGrid({ cells, grid, title, theme, compact = false }: BingoG
     );
   }
 
-  // fallback: 테마 이미지가 없거나 로드 실패 → 기존 흰색 CSS 그리드
+  // fallback: 테마 이미지가 없거나 로드 실패 → 앱 BingoPreview 폴백과 같은 셀 그리드
   const gridColsClass: Record<number, string> = { 3: 'grid-cols-3', 4: 'grid-cols-4' };
 
   return (
-    <div className={`w-full rounded-xl overflow-hidden border border-[#D2D6D6] bg-[#F7FFFE] ${compact ? 'p-2' : 'p-3'}`}>
-      {title && (
-        <p className={`font-semibold text-center text-[#181C1C] mb-2 truncate ${compact ? 'text-[20px] px-4 pt-[10px] pb-0.5' : 'text-sm'}`}>
-          {title}
-        </p>
-      )}
-      <div className={`grid ${gridColsClass[cols] ?? 'grid-cols-3'} gap-1`}>
-        {cells.map((cell, i) => (
-          <div
-            key={i}
-            className={`aspect-square rounded-md border border-[#D2D6D6] bg-white flex items-center justify-center ${compact ? 'p-1' : 'p-1.5'}`}
-          >
-            <span className={`text-center leading-tight text-[#181C1C] line-clamp-2 ${compact ? 'text-[11px]' : 'text-[10px]'}`}>
-              {cell}
-            </span>
-          </div>
-        ))}
-      </div>
+    <div className={`grid w-full gap-1 ${gridColsClass[cols] ?? 'grid-cols-3'}`}>
+      {cells.map((cell, i) => (
+        <div
+          key={i}
+          className="aspect-square rounded border border-bk-gray-300 bg-white flex items-center justify-center p-1"
+        >
+          <span className="text-center leading-tight text-bk-gray-900 line-clamp-2 text-[10px]">
+            {cell}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

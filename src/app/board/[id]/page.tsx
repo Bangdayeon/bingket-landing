@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import LoungeHeader from '@/components/LoungeHeader';
+import BoardHeader from '@/components/BoardHeader';
 import { fetchPost, fetchComments, parseBlocks } from '@/lib/community';
-import { CategoryBadge } from '@/components/lounge/CategoryBadge';
-import { BingoGrid } from '@/components/lounge/BingoGrid';
-import { Avatar } from '@/components/lounge/Avatar';
-import { LikeButton } from '@/components/lounge/LikeButton';
+import { BingoGrid } from '@/components/board/BingoGrid';
+import { Avatar } from '@/components/board/Avatar';
+import { LikeButton } from '@/components/board/LikeButton';
+import { FavoriteOffIcon, SmsIcon, SubdirectoryIcon } from '@/components/board/icons';
 import type { Comment, CommentReply } from '@/types/community';
 
 const BASE_URL = 'https://bingket-landing.vercel.app';
@@ -38,19 +38,19 @@ function extractDescription(
   }
 
   const truncated = clean.length > 120 ? `${clean.slice(0, 120)}…` : clean;
-  return truncated || `${author}이 빙킷 라운지에 공유한 게시글입니다.`;
+  return truncated || `${author}이 빙킷 게시판에 공유한 게시글입니다.`;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const post = await fetchPost(id);
-  if (!post) return { title: '빙킷 라운지' };
+  if (!post) return { title: '빙킷 게시판' };
 
   const description = extractDescription(post.body, post.author, post.bingo);
-  const url = `${BASE_URL}/lounge/${id}`;
+  const url = `${BASE_URL}/board/${id}`;
   const ogImage = post.imageUrls?.[0]
     ? { url: post.imageUrls[0], width: 1200, height: 630, alt: post.title }
-    : { url: `${BASE_URL}/images/og_default.png`, width: 1200, height: 630, alt: '빙킷 라운지' };
+    : { url: `${BASE_URL}/images/og_default.png`, width: 1200, height: 630, alt: '빙킷 게시판' };
 
   const keywords = [
     '빙고', '빙킷', '목표달성', '자기계발', '버킷리스트', '투두리스트',
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   ];
 
   return {
-    title: `${post.title} | 빙킷 라운지`,
+    title: `${post.title} | 빙킷 게시판`,
     description,
     keywords,
     alternates: { canonical: url },
@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: [ogImage],
       publishedTime: new Date(post.createdAt).toISOString(),
       authors: [post.isAnonymous ? '익명' : post.author],
-      tags: ['빙고', '목표달성', '자기계발', '빙킷', post.category],
+      tags: ['빙고', '목표달성', '자기계발', '빙킷'],
     },
     twitter: {
       card: 'summary_large_image',
@@ -87,21 +87,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function ReplyItemWeb({ reply, postAuthorId }: { reply: CommentReply; postAuthorId: string }) {
   const isPostAuthor = reply.userId === postAuthorId;
   return (
-    <div className="flex gap-2 mt-2 mb-3">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#929898" strokeWidth="2" className="mt-1 shrink-0">
-        <polyline points="15 10 20 15 15 20"/>
-        <path d="M4 4v7a4 4 0 0 0 4 4h12"/>
-      </svg>
-      <div className="flex-1 rounded-lg px-3 pt-2 pb-2 bg-[#E8FAFE]">
+    <div className="flex mt-2 mb-3" itemScope itemType="https://schema.org/Comment">
+      <SubdirectoryIcon className="text-bk-gray-500 shrink-0 mr-1" />
+      <div className="flex-1 rounded-lg px-3 py-2 bg-bk-green-50">
         <div className="flex items-center gap-2">
-          <Avatar avatarUrl={reply.avatarUrl} author={reply.author} seed={reply.isAnonymous ? reply.id : undefined} size={22} />
-          <span className="text-xs font-semibold text-[#181C1C]">{reply.author}</span>
+          <Avatar avatarUrl={reply.avatarUrl} author={reply.author} seed={reply.isAnonymous ? reply.userId : undefined} size={32} />
+          <span className="text-sm font-semibold text-bk-gray-900 truncate" itemProp="author">{reply.author}</span>
           {isPostAuthor && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#54DBED] text-[#023540]">작성자</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-bk-green-200 text-bk-green-800 shrink-0">작성자</span>
           )}
-          <time dateTime={reply.createdAt} className="ml-auto text-[10px] text-[#929898]">{reply.createdAt}</time>
+          <div className="flex items-center gap-1 ml-auto text-bk-gray-700 shrink-0">
+            <FavoriteOffIcon size={20} />
+            <span className="text-xs">{reply.likeCount}</span>
+          </div>
         </div>
-        <p className="text-xs text-[#4C5252] mt-1 leading-relaxed">{reply.body}</p>
+        <p className="text-sm text-bk-gray-900 mt-1 leading-relaxed" itemProp="text">{reply.body}</p>
+        <time dateTime={reply.createdAt} itemProp="dateCreated" className="block text-[10px] text-bk-gray-500 mt-1 text-right">{reply.createdAt}</time>
       </div>
     </div>
   );
@@ -113,9 +114,9 @@ function CommentItemWeb({ comment, postAuthorId }: { comment: Comment; postAutho
   if (comment.isDeleted) {
     return (
       <div>
-        <p className="text-sm text-[#B4BBBB] pb-4 border-b border-gray-200 px-5">(삭제된 댓글입니다.)</p>
+        <p className="text-sm text-bk-gray-400 pb-6 border-b border-bk-gray-200 px-4">(삭제된 댓글입니다.)</p>
         {comment.replies?.map((r) => (
-          <div key={r.id} className="px-5">
+          <div key={r.id} className="px-4">
             <ReplyItemWeb reply={r} postAuthorId={postAuthorId} />
           </div>
         ))}
@@ -124,22 +125,20 @@ function CommentItemWeb({ comment, postAuthorId }: { comment: Comment; postAutho
   }
 
   return (
-    <div className="pb-1 border-b border-gray-200 px-5" itemScope itemType="https://schema.org/Comment">
+    <div className="pb-1 border-b border-bk-gray-200 px-4" itemScope itemType="https://schema.org/Comment">
       <div className="flex items-center gap-2 py-2">
-        <Avatar avatarUrl={comment.avatarUrl} author={comment.author} seed={comment.isAnonymous ? comment.id : undefined} size={22} />
-        <span className="text-sm font-semibold text-[#181C1C]" itemProp="author">{comment.author}</span>
+        <Avatar avatarUrl={comment.avatarUrl} author={comment.author} seed={comment.isAnonymous ? comment.userId : undefined} size={32} />
+        <span className="text-sm font-semibold text-bk-gray-900 truncate" itemProp="author">{comment.author}</span>
         {isPostAuthor && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#54DBED] text-[#023540]">작성자</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-bk-green-200 text-bk-green-800 shrink-0">작성자</span>
         )}
-        <div className="flex items-center gap-1 ml-auto text-[#929898]">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-          </svg>
+        <div className="flex items-center gap-1 ml-auto text-bk-gray-700 shrink-0">
+          <FavoriteOffIcon size={20} />
           <span className="text-xs">{comment.likeCount}</span>
         </div>
       </div>
-      <p className="text-sm text-[#181C1C] leading-relaxed" itemProp="text">{comment.body}</p>
-      <time dateTime={comment.createdAt} itemProp="dateCreated" className="block text-xs text-[#929898] mt-1 text-right pb-2">{comment.createdAt}</time>
+      <p className="text-sm text-bk-gray-900 leading-relaxed" itemProp="text">{comment.body}</p>
+      <time dateTime={comment.createdAt} itemProp="dateCreated" className="block text-[10px] text-bk-gray-500 mt-1 text-right pb-2">{comment.createdAt}</time>
       {comment.replies?.map((r) => (
         <ReplyItemWeb key={r.id} reply={r} postAuthorId={postAuthorId} />
       ))}
@@ -158,10 +157,9 @@ export default async function PostDetailPage({ params }: Props) {
   const textBlocks = blocks?.filter((b): b is Extract<typeof b, { type: 'text' }> => b.type === 'text') ?? [];
   const mediaBlocks = blocks?.filter((b) => b.type !== 'text') ?? [];
   const description = extractDescription(post.body, post.author, bingoData);
-  const postUrl = `${BASE_URL}/lounge/${id}`;
+  const postUrl = `${BASE_URL}/board/${id}`;
   const isoDate = new Date(post.createdAt).toISOString();
 
-  const categoryLabel = post.category === 'bingo_board' ? '빙고판' : post.category === 'bingo_achieve' ? '빙고 달성' : '자유게시판';
   const fullText = [
     description,
     ...(bingoData?.cells.length
@@ -181,11 +179,9 @@ export default async function PostDetailPage({ params }: Props) {
       text: fullText,
       keywords: [
         '빙고', '빙킷', '목표달성', '자기계발', '버킷리스트', '투두리스트',
-        categoryLabel,
         ...(bingoData?.title ? [bingoData.title] : []),
         ...(bingoData?.cells ?? []),
       ].join(', '),
-      articleSection: categoryLabel,
       url: postUrl,
       datePublished: isoDate,
       author: {
@@ -246,7 +242,7 @@ export default async function PostDetailPage({ params }: Props) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: '빙킷', item: BASE_URL },
-        { '@type': 'ListItem', position: 2, name: '라운지', item: `${BASE_URL}/lounge` },
+        { '@type': 'ListItem', position: 2, name: '게시판', item: `${BASE_URL}/board` },
         { '@type': 'ListItem', position: 3, name: post.title, item: postUrl },
       ],
     },
@@ -264,31 +260,29 @@ export default async function PostDetailPage({ params }: Props) {
       ))}
 
       <div className="w-full flex justify-center">
-        <div className="w-full max-w-lg bg-white min-h-screen border-x border-gray-100">
+        <div className="w-full max-w-lg bg-white min-h-screen border-x border-bk-gray-200">
 
-          <LoungeHeader />
+          <BoardHeader />
 
-          {/* 카테고리 배지 */}
-          <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-100">
-            <CategoryBadge category={post.category} />
-          </div>
+          {/* 카테고리 뱃지 자리 — 글이 쌓여 분류를 다시 나눌 때 되살린다 (components/board/CategoryBadge.tsx) */}
 
           {/* 게시글 — <article>로 시맨틱 마크업 */}
           <article itemScope itemType="https://schema.org/SocialMediaPosting">
             <meta itemProp="url" content={postUrl} />
             <meta itemProp="datePublished" content={isoDate} />
 
-            <div className="px-5 pt-4">
+            <div className="px-4 pt-4">
               {/* 작성자 */}
               <address className="flex items-center gap-2 not-italic" itemProp="author" itemScope itemType="https://schema.org/Person">
-                <Avatar avatarUrl={post.avatarUrl} author={post.author} seed={post.isAnonymous ? post.id : undefined} size={32} />
-                <span className="text-sm font-semibold text-[#181C1C]" itemProp="name">{post.author}</span>
-                <span className="text-[#181C1C] text-xs" aria-hidden="true">•</span>
-                <time dateTime={isoDate} className="text-xs text-[#929898]">{post.timeAgo}</time>
+                <Avatar avatarUrl={post.avatarUrl} author={post.author} seed={post.isAnonymous ? post.id : undefined} size={40} />
+                <div className="flex items-baseline gap-1 min-w-0">
+                  <span className="text-[15px] text-bk-gray-800 truncate" itemProp="name">{post.author}</span>
+                  <time dateTime={isoDate} className="text-xs text-bk-gray-600 shrink-0">· {post.timeAgo}</time>
+                </div>
               </address>
 
               {/* 제목 */}
-              <h1 className="mt-3 text-lg font-bold text-[#181C1C] leading-snug" itemProp="headline">
+              <h1 className="mt-3 text-xl font-semibold text-bk-gray-900 leading-snug" itemProp="headline">
                 {post.title}
               </h1>
 
@@ -298,7 +292,7 @@ export default async function PostDetailPage({ params }: Props) {
                   <>
                     {textBlocks.map((block, i) =>
                       block.value ? (
-                        <p key={i} className="mt-3 text-sm text-[#4C5252] leading-relaxed whitespace-pre-wrap">{block.value}</p>
+                        <p key={i} className="mt-3 text-base text-bk-gray-900 leading-relaxed whitespace-pre-wrap">{block.value}</p>
                       ) : null
                     )}
                     {(() => {
@@ -314,8 +308,8 @@ export default async function PostDetailPage({ params }: Props) {
                                 alt={`${post.title} 이미지`}
                                 width={600}
                                 height={400}
-                                priority={isFirst}
-                                sizes="(max-width: 512px) calc(100vw - 40px), 472px"
+                                preload={isFirst}
+                                sizes="(max-width: 512px) calc(100vw - 32px), 480px"
                                 className="w-full h-auto rounded-xl"
                               />
                             </figure>
@@ -336,7 +330,7 @@ export default async function PostDetailPage({ params }: Props) {
                   </>
                 ) : (
                   <>
-                    <p className="mt-3 text-sm text-[#4C5252] leading-relaxed whitespace-pre-wrap">{post.body}</p>
+                    <p className="mt-3 text-base text-bk-gray-900 leading-relaxed whitespace-pre-wrap">{post.body}</p>
                     {bingoData && (
                       <figure className="mt-3" itemProp="about" itemScope itemType="https://schema.org/ItemList">
                         {bingoData.title && <meta itemProp="name" content={bingoData.title} />}
@@ -351,8 +345,8 @@ export default async function PostDetailPage({ params }: Props) {
                           alt={`${post.title} 이미지`}
                           width={600}
                           height={400}
-                          priority={i === 0}
-                          sizes="(max-width: 512px) calc(100vw - 40px), 472px"
+                          preload={i === 0}
+                          sizes="(max-width: 512px) calc(100vw - 32px), 480px"
                           className="w-full h-auto rounded-xl"
                         />
                       </figure>
@@ -362,12 +356,10 @@ export default async function PostDetailPage({ params }: Props) {
               </div>
 
               {/* 좋아요 / 댓글 수 */}
-              <div className="flex items-center gap-4 mt-4 pb-4 border-b border-gray-100">
+              <div className="flex items-center gap-4 mt-3 pb-4 border-b border-bk-gray-200">
                 <LikeButton likeCount={post.likeCount} />
-                <div className="flex items-center gap-1 text-[#929898]" aria-label={`댓글 ${post.commentCount}개`}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                  </svg>
+                <div className="flex items-center gap-1 text-bk-gray-700" aria-label={`댓글 ${post.commentCount}개`}>
+                  <SmsIcon />
                   <span className="text-sm">{post.commentCount}</span>
                 </div>
               </div>
@@ -376,7 +368,7 @@ export default async function PostDetailPage({ params }: Props) {
             {/* 댓글 섹션 */}
             <section aria-label="댓글" className="pt-2 pb-4">
               {comments.length === 0 ? (
-                <p className="text-center text-sm text-[#929898] py-8">아직 댓글이 없어요</p>
+                <p className="text-center text-base text-bk-gray-500 py-10">아직 댓글이 없어요</p>
               ) : (
                 <div>
                   {comments.map((comment) => (
@@ -388,17 +380,17 @@ export default async function PostDetailPage({ params }: Props) {
           </article>
 
           {/* 앱에서 댓글 달기 CTA */}
-          <div className="mx-5 mb-8 p-4 rounded-2xl bg-linear-to-tr from-[#E8FAFE] to-[#F2FDE8] border border-[#D2F5F5]">
-            <p className="text-sm font-semibold text-[#181C1C] mb-1">댓글을 달고 싶다면?</p>
-            <p className="text-xs text-[#4C5252] mb-3">앱에서 직접 참여하고 소통해보세요</p>
+          <div className="mx-4 mb-8 p-4 rounded-2xl bg-linear-to-tr from-bk-green-50 to-bk-green-100 border border-bk-green-200">
+            <p className="text-sm font-semibold text-bk-gray-900 mb-1">댓글을 달고 싶다면?</p>
+            <p className="text-xs text-bk-gray-700 mb-3">앱에서 직접 참여하고 소통해보세요</p>
             <div className="flex gap-2">
               <a href="https://apps.apple.com/kr/app/%EB%B9%99%ED%82%B7-bingket/id6761634987" target="_blank" rel="noopener noreferrer"
-                className="flex-1 h-9 rounded-lg bg-white border border-gray-300 text-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-gray-400 transition-colors">
+                className="flex-1 h-9 rounded-lg bg-white border border-bk-gray-300 text-bk-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-bk-gray-400 transition-colors">
                 <img src="/images/apple_logo.png" alt="" width={14} height={14} className="pb-0.5"/>
                 앱스토어
               </a>
               <a href="https://play.google.com/store/apps/details?id=com.day.bingket.app" target="_blank" rel="noopener noreferrer"
-                className="flex-1 h-9 rounded-lg bg-white border border-gray-300 text-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-gray-400 transition-colors">
+                className="flex-1 h-9 rounded-lg bg-white border border-bk-gray-300 text-bk-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-bk-gray-400 transition-colors">
                 <img src="/images/google_logo.svg" alt="" width={14} height={14}/>
                 플레이스토어
               </a>

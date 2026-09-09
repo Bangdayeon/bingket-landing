@@ -5,7 +5,6 @@ const BASE = {
   id: 'post-1',
   title: '테스트 포스트',
   content: JSON.stringify([{ type: 'bingo' }]),
-  category: 'bingo_board',
   like_count: 0,
   comment_count: 0,
   created_at: new Date().toISOString(),

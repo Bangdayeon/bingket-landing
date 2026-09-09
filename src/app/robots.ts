@@ -5,8 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/lounge', '/lounge/'],
-        disallow: ['/lounge/search'],
+        allow: ['/', '/board', '/board/'],
+        disallow: ['/board/search'],
       },
     ],
     sitemap: 'https://bingket-landing.vercel.app/sitemap.xml',

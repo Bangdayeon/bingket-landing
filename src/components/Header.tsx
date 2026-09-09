@@ -21,9 +21,9 @@ export default function Header() {
         </button>
         <button
           className="text-sm font-medium text-gray-700 border border-gray-300 rounded-lg px-4 py-2 hover:border-gray-500 hover:text-gray-900 transition-colors cursor-pointer"
-          onClick={() => router.push('/lounge')}
+          onClick={() => router.push('/board')}
         >
-          커뮤니티
+          게시판
         </button>
       </div>
     </div>

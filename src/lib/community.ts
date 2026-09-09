@@ -1,10 +1,11 @@
 import { supabase } from './supabase';
-import type { CommunityPost, PostCategory, Comment, CommentReply, StoredBlock } from '@/types/community';
+import type { CommunityPost, Comment, CommentReply, StoredBlock } from '@/types/community';
 
 export const PAGE_SIZE = 15;
 
+// 카테고리를 되살릴 땐 아래 select에 category를 넣고, 이 파일의 category 주석들을 함께 푼다.
 const POST_SELECT = `
-  id, title, content, category, like_count, comment_count, created_at, user_id, image_urls, is_anonymous, bingo_snapshot,
+  id, title, content, like_count, comment_count, created_at, user_id, image_urls, is_anonymous, bingo_snapshot,
   users ( display_name, avatar_url ),
   bingo_boards ( id, title, grid, theme, bingo_cells ( position, content ) )
 `;
@@ -46,7 +47,7 @@ export function mapPost(p: {
   id: string;
   title: string;
   content: string;
-  category: string;
+  // category: string;
   like_count: number;
   comment_count: number;
   created_at: string;
@@ -74,7 +75,7 @@ export function mapPost(p: {
     body: p.content,
     likeCount: p.like_count,
     commentCount: p.comment_count,
-    category: p.category as PostCategory,
+    // category: p.category as PostCategory,
     imageUrls: (p.image_urls as string[] | null) ?? [],
     bingo: board
       ? {
@@ -90,29 +91,33 @@ export function mapPost(p: {
   };
 }
 
-export async function fetchPosts(page: number, category: PostCategory | null): Promise<CommunityPost[]> {
-  let query = supabase
+// 카테고리 필터를 되살릴 땐 (page, category) 시그니처와 아래 eq를 함께 되돌린다.
+export async function fetchPosts(page: number): Promise<CommunityPost[]> {
+  const { data, error } = await supabase
     .from('posts')
     .select(POST_SELECT)
     .eq('is_deleted', false)
+    // .eq('category', category)
     .order('created_at', { ascending: false })
     .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-  if (category) query = query.eq('category', category);
-
-  const { data } = await query;
+  // 조회 실패를 빈 배열로 삼키면 "글이 없음"으로 보인다. 화면이 구분하게 던진다.
+  if (error) throw error;
   return (data ?? []).map((p) => mapPost(p as Parameters<typeof mapPost>[0]));
 }
 
 export async function fetchPost(id: string): Promise<CommunityPost | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('posts')
     .select(POST_SELECT)
     .eq('id', id)
     .eq('is_deleted', false)
     .single();
 
-  if (!data) return null;
+  /* PGRST116은 .single()이 행을 못 찾은 경우, 22P02는 URL의 id가 uuid 형식이
+     아닌 경우다. 둘 다 "없는 글"(404)이고, 나머지는 조회 실패라 던진다. */
+  if (error && error.code !== 'PGRST116' && error.code !== '22P02') throw error;
+  if (error || !data) return null;
   return mapPost(data as Parameters<typeof mapPost>[0]);
 }
 
@@ -126,6 +131,17 @@ export function parseBlocks(content: string): StoredBlock[] | null {
     /* plain text */
   }
   return null;
+}
+
+/** 목록 카드의 본문 미리보기. 텍스트 블록을 모두 이어 붙이고 개행은 공백으로 눌러 두 줄에 담는다. */
+export function bodyPreview(blocks: StoredBlock[] | null, raw: string): string {
+  const text = blocks
+    ? blocks
+        .filter((b): b is Extract<StoredBlock, { type: 'text' }> => b.type === 'text')
+        .map((b) => b.value)
+        .join(' ')
+    : raw;
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 export async function fetchPostsForSitemap(): Promise<{ id: string; created_at: string }[]> {
@@ -142,26 +158,30 @@ export async function searchPosts(query: string): Promise<CommunityPost[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
-  const { data: ids } = await supabase.rpc('search_post_ids', { query_text: trimmed });
+  const { data: ids, error: rpcError } = await supabase.rpc('search_post_ids', { query_text: trimmed });
+  if (rpcError) throw rpcError;
   if (!ids || ids.length === 0) return [];
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('posts')
     .select(POST_SELECT)
     .eq('is_deleted', false)
     .in('id', ids as string[]);
 
+  if (error) throw error;
   return (data ?? []).map((p) => mapPost(p as Parameters<typeof mapPost>[0]));
 }
 
 export async function fetchComments(postId: string): Promise<Comment[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('comments')
     .select('id, content, user_id, parent_id, is_anonymous, created_at, like_count, users ( display_name, avatar_url )')
     .eq('post_id', postId)
     .eq('is_deleted', false)
     .order('created_at', { ascending: true });
 
+  // 22P02(uuid 아님)는 게시글 조회에서 404로 처리되므로 여기선 빈 목록으로 둔다.
+  if (error && error.code !== '22P02') throw error;
   if (!data) return [];
 
   type RawRow = {
