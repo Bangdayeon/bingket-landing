@@ -1,16 +1,18 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { SearchClient } from './SearchClient';
+import { getServerLocale } from '@/lib/server-locale';
+import { getMessages } from '@/lib/translations';
 
-export const metadata: Metadata = {
-  title: '검색 | 빙킷 게시판',
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  return { title: `${getMessages(locale).search} | Bingket`, robots: { index: false } };
+}
 
 export default function SearchPage() {
   return (
     <div className="w-full flex justify-center">
-      <div className="w-full max-w-lg bg-white min-h-screen border-x border-bk-gray-200">
+      <div className="w-full max-w-lg bg-bk-white min-h-screen border-x border-bk-gray-200">
         <Suspense>
           <SearchClient />
         </Suspense>

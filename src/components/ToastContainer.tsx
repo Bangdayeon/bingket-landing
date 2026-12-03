@@ -4,9 +4,9 @@ import { useState, useEffect } from 'react';
 import { subscribeToasts, type ToastItem } from '@/lib/toast';
 
 const STYLES: Record<ToastItem['type'], string> = {
-  success: 'bg-[#1B5E20] text-white',
-  error:   'bg-[#B71C1C] text-white',
-  info:    'bg-[#023540] text-white',
+  success: 'bg-[#1B5E20] text-bk-white',
+  error:   'bg-[#B71C1C] text-bk-white',
+  info:    'bg-[#023540] text-bk-white',
 };
 
 const ICONS: Record<ToastItem['type'], string> = {

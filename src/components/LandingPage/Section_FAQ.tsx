@@ -1,39 +1,4 @@
-import FAQAccordion from "./FAQAccordion"
-
-const faqs = [
-  {
-    q: "빙킷(Bingket)은 어떤 앱인가요?",
-    a: "빙킷은 할 일과 버킷리스트를 빙고판 형태로 관리하는 무료 라이프스타일 앱입니다. 목표를 빙고 칸에 입력하고 하나씩 달성하면서 빙고를 완성해가는 방식으로, 친구와의 1대1 대결과 커뮤니티 기능이 목표 달성 동기를 더욱 높여줘요.",
-  },
-  {
-    q: "빙킷은 무료인가요?",
-    a: "네, 빙킷은 iOS 앱스토어와 구글 플레이스토어에서 완전 무료로 다운로드하고 사용할 수 있어요. 빙고판 생성, 친구 대결, 커뮤니티 활동, 뱃지 시스템 모두 무료입니다.",
-  },
-  {
-    q: "커뮤니티에서 어떤 활동을 할 수 있나요?",
-    a: "나의 빙고판과 목표 달성 과정을 글·이미지로 공유할 수 있어요. 익명 또는 아이디 공개 중 선택할 수 있고, 댓글·대댓글로 소통하면서 다른 사람의 빙고 아이디어에서 영감을 얻을 수도 있습니다.",
-  },
-  {
-    q: "빙고판을 몇 개나 만들 수 있나요?",
-    a: "여러 개를 동시에 만들고 관리할 수 있어요. 3×3, 4×3, 4×4 크기 중 선택하고 테마와 목표 기간을 각각 설정할 수 있어서 투두리스트용, 버킷리스트용, 단기·장기 목표용으로 나눠서 활용하기 좋아요.",
-  },
-  {
-    q: "일반 투두 앱이나 습관 관리 앱과 어떻게 다른가요?",
-    a: "단순한 체크리스트가 아닌 빙고 달성의 성취감, 친구와의 1대1 대결, 커뮤니티 공유, 뱃지 수집 등 목표를 포기하지 않도록 설계된 동기부여 요소들이 있어요. 재미없어서 못 지켰던 습관을 다시 시작하게 만들어줄 거예요.",
-  },
-  {
-    q: "어떤 방법으로 로그인할 수 있나요?",
-    a: "구글, 카카오, 애플, 이메일 총 4가지 방법으로 로그인할 수 있어요. 로그인 없이도 미완성 빙고를 기기에 저장해 기본 기능을 사용해볼 수 있습니다.",
-  },
-]
-
-export { faqs }
-
-export default function Section_FAQ() {
-  return (
-    <section className="w-full max-w-3xl mx-auto px-6 py-20">
-      <h2 className="text-2xl md:text-3xl font-bold mb-10 text-center">자주 묻는 질문</h2>
-      <FAQAccordion faqs={faqs} />
-    </section>
-  )
-}
+'use client';
+import FAQAccordion from './FAQAccordion';
+import { useMessages } from '@/components/LocaleProvider';
+export default function Section_FAQ() { const t=useMessages(); return <section className="w-full max-w-3xl mx-auto px-6 py-20"><h2 className="text-2xl md:text-3xl font-bold mb-10 text-center">{t.faqTitle}</h2><FAQAccordion faqs={t.faq.map(([q,a])=>({q,a}))} /></section>; }

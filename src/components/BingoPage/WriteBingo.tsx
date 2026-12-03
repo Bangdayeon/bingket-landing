@@ -1,28 +1,12 @@
 'use client';
 
 import { BINGO_NUM, BINGO_THEME } from "@/types/bingo";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Button from "../commons/Button";
+import { getThemeImageUrl } from "@/lib/theme";
+import { useMessages } from '@/components/LocaleProvider';
 
-const GRID_LAYOUT = {
-  '2x2': {
-    cols: 2,
-    rows: 2,
-    cellWidth: 147,
-    cellHeight: 129,
-    left: 12,
-    top: 12,
-  },
-  '3x3': {
-    cols: 3,
-    rows: 3,
-    cellWidth: 97.5,
-    cellHeight: 84,
-    left: 12,
-    top: 12,
-  },
-} as const;
 
 interface Props {
   bingoNum: BINGO_NUM | null;
@@ -41,12 +25,11 @@ export default function WriteBingo({
   theme,
   onSubmit,
 }: Props) {
+  const t = useMessages();
 
   const [title, setTitle] = useState("");
-  const total = bingoNum === '2x2' ? 4 : 9;
+  const total = bingoNum === '4x4' ? 16 : 9;
   const [tasks, setTasks] = useState<string[]>(() => Array(total).fill(""));
-
-  const layout = bingoNum ? GRID_LAYOUT[bingoNum] : null;
 
   const updateTask = (index: number, value: string) => {
     const newTasks = [...tasks];
@@ -54,7 +37,8 @@ export default function WriteBingo({
     setTasks(newTasks);
   };
 
-  const imageSrc = `/bingo-themes/${theme}_${bingoNum}.png`;
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  useEffect(() => { let active = true; if (theme && bingoNum) getThemeImageUrl(theme, bingoNum).then(url => { if (active) setImageSrc(url); }); return () => { active = false; }; }, [theme, bingoNum]);
 
   const handleSubmit = () => {
     if (!bingoNum || !theme) return;
@@ -81,22 +65,23 @@ export default function WriteBingo({
       <div className="relative w-full max-w-[320px] aspect-259/345">
 
         {/* background image */}
-        <Image src={imageSrc} alt="" fill className="object-cover" unoptimized />
+        {imageSrc && <Image src={imageSrc} alt="" fill className="object-cover" unoptimized />}
 
         {/* title */}
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="제목을 입력하기"
-          className="absolute top-[3.5%] left-[4%] w-[75%] text-xs px-2 py-1 bg-white/30 rounded focus:bg-white/50 outline-none"
+          placeholder={t.writeTitle}
+          className="absolute top-[3.5%] left-[4%] w-[75%] text-xs px-2 py-1 bg-bk-white/30 rounded focus:bg-bk-white/50 outline-none"
         />
 
         {/* grid */}
         <div
-          className="absolute top-13 left-3 grid gap-1"
+          className="absolute grid"
           style={{
-            gridTemplateColumns: `repeat(${layout?.cols}, ${layout?.cellWidth}px)`,
-            gridTemplateRows: `repeat(${layout?.rows}, ${layout?.cellHeight}px)`,
+            top: "13%", left: "3.7%", right: "3.7%", bottom: "26%", gap: "2%",
+            gridTemplateColumns: `repeat(${bingoNum === "4x4" ? 4 : 3}, 1fr)`,
+            gridTemplateRows: `repeat(${bingoNum === "4x4" ? 4 : 3}, 1fr)`,
           }}
         >
           {tasks.map((task, index) => (
@@ -104,11 +89,11 @@ export default function WriteBingo({
               key={index}
               value={task}
               onChange={(e) => updateTask(index, e.target.value)}
-              placeholder="할 일 입력하기"
+              placeholder={t.todayDetail}
               rows={3}
               className="
                 w-full h-full
-                bg-white/30
+                bg-bk-white/30
                 outline-none
                 resize-none
                 text-center
@@ -125,7 +110,7 @@ export default function WriteBingo({
       </div>
 
       {/* submit */}
-      <Button onClick={handleSubmit} disabled={isInvalid}>빙고 생성</Button>
+      <Button onClick={handleSubmit} disabled={isInvalid}>{t.create}</Button>
 
     </div>
   );

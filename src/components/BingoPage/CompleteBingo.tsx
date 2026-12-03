@@ -1,10 +1,12 @@
 'use client';
 
 import { BingoData, BINGO_THEME } from "@/types/bingo";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Button from "../commons/Button";
 import Footer from "./Footer";
+import { fetchThemes, getThemeImageUrl, getThemeName, type BingoThemeConfig } from "@/lib/theme";
+import { useLocale, useMessages } from '@/components/LocaleProvider';
 
 interface Props {
   savedBingo: BingoData | null;
@@ -12,20 +14,27 @@ interface Props {
   onUpdate: (data: BingoData) => void;
 }
 
-const themeList: BINGO_THEME[] = ['default', 'rabbit', 'pig'];
+
 
 export default function CompleteBingo({
   savedBingo,
   handleReset,
   onUpdate,
 }: Props) {
+  const locale = useLocale();
+  const t = useMessages();
   const [isEditing, setIsEditing] = useState(false);
+  const [themes, setThemes] = useState<BingoThemeConfig[]>([]);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [checkSrc, setCheckSrc] = useState<string | null>(null);
   const [draft, setDraft] = useState<BingoData | null>(savedBingo);
   const [showResetModal, setShowResetModal] = useState(false);
   const [checked, setChecked] = useState<boolean[]>(() =>
     Array(savedBingo?.tasks.length ?? 0).fill(false)
   );
 
+  useEffect(() => { let active = true; fetchThemes().then(map => { if (active) setThemes([...new Map(Object.values(map).map(t => [t.id, t])).values()]); }); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; if (draft) Promise.all([getThemeImageUrl(draft.theme, draft.bingoNum), getThemeImageUrl(draft.theme, "check")]).then(([image, check]) => { if (active) { setImageSrc(image); setCheckSrc(check); } }); return () => { active = false; }; }, [draft?.theme, draft?.bingoNum]);
   function toggleCheck(index: number) {
     setChecked(prev => prev.map((v, i) => i === index ? !v : v));
   }
@@ -33,17 +42,17 @@ export default function CompleteBingo({
   if (!savedBingo || !draft) {
     return (
       <div className="flex flex-col gap-6 items-center">
-        <h1 className="mt-10 text-2xl font-bold text-[#0C3803]">
-          저장된 빙고가 없어요
+        <h1 className="mt-10 text-2xl font-bold text-bk-gray-900">
+          {t.todayDetail}
         </h1>
 
-        <Button onClick={handleReset}>빙고 만들러 가기</Button>
+        <Button onClick={handleReset}>{t.makeBingo}</Button>
       </div>
     );
   }
 
-  const gridSize = draft.bingoNum === '2x2' ? 2 : 3;
-  const imageSrc = `/bingo-themes/${draft.theme}_${draft.bingoNum}.png`;
+  const gridSize = draft.bingoNum === '4x4' ? 4 : 3;
+
 
   const updateTask = (index: number, value: string) => {
     const newTasks = [...draft.tasks];
@@ -70,19 +79,17 @@ export default function CompleteBingo({
       <div className="flex flex-col items-center gap-1 mt-5">
         <div className="flex flex-col items-center gap-3">
           <div className="flex gap-3">
-            <h1 className="text-2xl font-bold text-[#0C3803]">
-              오늘의 빙고
+            <h1 className="text-2xl font-bold text-bk-gray-900">
+              {t.todayBingo}
             </h1>
             {!isEditing ? (
-              <Button size="sm" variant="secondary" onClick={() => setIsEditing(true)}>편집</Button>
+              <Button size="sm" variant="secondary" onClick={() => setIsEditing(true)}>{t.edit}</Button>
             ) : (
-              <Button size="sm" onClick={handleSave}>저장</Button>
+              <Button size="sm" onClick={handleSave}>{t.save}</Button>
             )}
           </div>
-          <div className="flex flex-col items-center justify-center text-gray-600 text-sm">
-            <p>오늘 하루 이룰 일을 작성해봐요</p>
-            <p>작성한 내용은 내 컴퓨터에만 저장돼요</p>
-            <p>빙고 내용을 지우고 싶다면 &apos;새로 만들기&apos; 버튼을 눌러주세요</p>
+          <div className="flex flex-col items-center justify-center text-bk-gray-600 text-sm">
+            <p>{t.todayDetail}</p>
           </div>
 
         </div>
@@ -90,21 +97,19 @@ export default function CompleteBingo({
         {/* THEME SELECT (edit only) */}
         {isEditing && (
           <div className="flex gap-2">
-            {themeList.map((theme) => (
+            {themes.filter(t => t.images[draft.bingoNum]).map((theme) => (
               <button
-                key={theme}
+                key={theme.id}
                 onClick={() =>
-                  setDraft({ ...draft, theme })
+                  setDraft({ ...draft, theme: theme.id })
                 }
-                className={`px-2 py-1 text-xs rounded cursor-pointer hover:bg-green-500 transition-all ${
-                  draft.theme === theme
-                    ? "bg-green-600 text-white"
-                    : "bg-white/50"
+                className={`px-2 py-1 text-xs rounded cursor-pointer hover:bg-bk-green-400 transition-all ${
+                  draft.theme === theme.id
+                    ? "bg-bk-green-500 text-bk-white"
+                    : "bg-bk-white/50"
                 }`}
               >
-                {(theme==='default' && '기본') ||
-                (theme==='rabbit' && '토끼') ||
-                (theme==='pig' && '돼지')}
+                {getThemeName(theme, locale)}
               </button>
             ))}
           </div>
@@ -114,7 +119,7 @@ export default function CompleteBingo({
       {/* canvas */}
       <div className="relative w-full max-w-120 aspect-259/345">
 
-        <Image src={imageSrc} alt="" fill className="object-cover" unoptimized />
+        {imageSrc && <Image src={imageSrc} alt="" fill className="object-cover" unoptimized />}
 
         {/* TITLE */}
         {isEditing ? (
@@ -123,7 +128,7 @@ export default function CompleteBingo({
             onChange={(e) =>
               setDraft({ ...draft, title: e.target.value })
             }
-            className="absolute top-[3%] left-[4%] w-[60%] text-2xl font-semibold bg-white/40"
+            className="absolute top-[3%] left-[4%] w-[60%] text-2xl font-semibold bg-bk-white/40"
           />
         ) : (
           <div className="absolute top-[3%] left-[4%] text-2xl font-semibold">
@@ -145,17 +150,17 @@ export default function CompleteBingo({
             gap: "2%",
           }}
         >
-          {draft.tasks.map((t, i) =>
+          {draft.tasks.map((task, i) =>
             isEditing ? (
               <textarea
                 key={i}
-                value={t}
+                value={task}
                 onChange={(e) => updateTask(i, e.target.value)}
-                placeholder="할 일 입력하기"
+                placeholder={t.todayDetail}
                 rows={3}
                 className="
                   w-full h-full
-                  bg-white/30
+                  bg-bk-white/30
                   outline-none
                   resize-none
                   text-center
@@ -172,9 +177,9 @@ export default function CompleteBingo({
                 className="relative flex items-center justify-center text-md text-center wrap-break-word cursor-pointer select-none"
                 onClick={() => toggleCheck(i)}
               >
-                {t}
-                {checked[i] && (
-                  <Image src={`/bingo-themes/${draft.theme}_check.png`} alt="check" fill className="object-contain pointer-events-none" unoptimized />
+                {task}
+                {checked[i] && checkSrc && (
+                  <Image src={checkSrc} alt="check" fill className="object-contain pointer-events-none" unoptimized />
                 )}
               </div>
             )
@@ -184,21 +189,21 @@ export default function CompleteBingo({
       </div>
 
       {/* reset */}
-      <Button onClick={() => setShowResetModal(true)}>새로 만들기</Button>
+      <Button onClick={() => setShowResetModal(true)}>{t.reset}</Button>
 
       <Footer/>
 
       {/* reset confirm modal */}
       {showResetModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowResetModal(false)}/>
-          <div className="relative bg-white rounded-2xl px-8 py-7 flex flex-col items-center gap-5 max-w-xs w-full mx-4 shadow-xl">
-            <p className="text-center text-gray-800 font-medium leading-relaxed whitespace-pre-line">
-              {"새로 만들면 현재 빙고는 사라집니다.\n정말로 새로운 빙고를 만들까요?"}
+          <div className="absolute inset-0 bg-bk-black/40" onClick={() => setShowResetModal(false)}/>
+          <div className="relative bg-bk-white rounded-2xl px-8 py-7 flex flex-col items-center gap-5 max-w-xs w-full mx-4 shadow-xl">
+            <p className="text-center text-bk-gray-800 font-medium leading-relaxed whitespace-pre-line">
+              {t.reset}
             </p>
             <div className="flex gap-3 w-full">
-              <Button variant="secondary" className="w-34" onClick={() => setShowResetModal(false)}>그냥 두기</Button>
-              <Button className="w-34" onClick={() => { setShowResetModal(false); handleReset(); }}>새로 만들기</Button>
+              <Button variant="secondary" className="w-34" onClick={() => setShowResetModal(false)}>{t.cancel}</Button>
+              <Button className="w-34" onClick={() => { setShowResetModal(false); handleReset(); }}>{t.reset}</Button>
             </div>
           </div>
         </div>

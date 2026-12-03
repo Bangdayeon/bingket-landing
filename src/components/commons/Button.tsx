@@ -14,9 +14,9 @@ const sizeClasses = {
 }
 
 const variantClasses = {
-  primary: 'bg-linear-to-tr from-[#54dbed] to-[#8ef275] text-[#0C3803] font-semibold',
-  secondary: 'bg-white border border-gray-300 text-gray-700 font-medium',
-  dark: 'bg-black text-white font-semibold',
+  primary: 'bg-linear-to-tr from-bk-green-400 to-bk-green-500 text-bk-gray-900 font-semibold',
+  secondary: 'bg-bk-white border border-bk-gray-300 text-bk-gray-700 font-medium',
+  dark: 'bg-bk-black text-bk-white font-semibold',
 }
 
 export default function Button({

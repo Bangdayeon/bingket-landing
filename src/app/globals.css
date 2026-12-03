@@ -26,7 +26,13 @@
   --color-bk-green-300: #C6D47A;
   --color-bk-green-400: #9EC958;
   --color-bk-green-500: #7CAF32;
+  --color-bk-green-600: #628C2F;
+  --color-bk-green-700: #517627;
   --color-bk-green-800: #3F5C1D;
+  --color-bk-green-900: #2A4114;
+  --color-bk-surface: #FAFAFA;
+  --color-bk-white: #FDFDFD;
+  --color-bk-black: #000000;
   --color-bk-danger: #cd5353;
 }
 @layer base {

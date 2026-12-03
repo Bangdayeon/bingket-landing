@@ -1,5 +1,8 @@
+'use client';
 import { memo } from 'react';
-import Link from 'next/link';
+import Link from '@/components/LocalizedLink';
+import { useLocale } from '@/components/LocaleProvider';
+import { formatTimeAgo } from '@/lib/format-time';
 import Image from 'next/image';
 import type { CommunityPost } from '@/types/community';
 import { parseBlocks, bodyPreview } from '@/lib/community';
@@ -14,6 +17,7 @@ interface PostCardProps {
 }
 
 export const PostCard = memo(function PostCard({ post, priority = false }: PostCardProps) {
+  const locale = useLocale();
   const blocks = parseBlocks(post.body);
 
   let firstImageUrl: string | null = null;
@@ -52,7 +56,7 @@ export const PostCard = memo(function PostCard({ post, priority = false }: PostC
         />
         <div className="flex items-baseline gap-1 min-w-0">
           <span className="text-[15px] text-bk-gray-800 truncate">{post.author}</span>
-          <span className="text-xs text-bk-gray-600 shrink-0">· {post.timeAgo}</span>
+          <span className="text-xs text-bk-gray-600 shrink-0">· {formatTimeAgo(post.createdAt, locale)}</span>
         </div>
       </div>
 

@@ -6,11 +6,14 @@ import { toast } from '@/lib/toast';
 import type { CommunityPost } from '@/types/community';
 import { PostCard } from '@/components/board/PostCard';
 import { PostSkeletonList } from '@/components/board/PostSkeleton';
+import { useBoardText, useMessages } from '@/components/LocaleProvider';
 
 // 위쪽 N개 카드는 LCP 후보이므로 이미지를 즉시 로드한다
 const PRIORITY_COUNT = 3;
 
 export function BoardClient() {
+  const b = useBoardText();
+  const t = useMessages();
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -62,7 +65,7 @@ export function BoardClient() {
           hasMoreRef.current = data.length === PAGE_SIZE;
           setHasMore(data.length === PAGE_SIZE);
         } catch {
-          toast('추가 게시글을 불러오지 못했습니다.', 'error');
+          toast(b.moreError, 'error');
         } finally {
           loadingMoreRef.current = false;
           setLoadingMore(false);
@@ -86,19 +89,19 @@ export function BoardClient() {
           // 조회 실패와 빈 목록은 다른 상황이므로 화면도 구분한다 (앱 ErrorState)
           <div className="flex flex-col items-center justify-center gap-6 px-4 py-16">
             <p className="text-center text-base text-bk-gray-500 whitespace-pre-line">
-              {'불러오지 못했어요\n잠시 후 다시 시도해주세요'}
+              {b.loadError}
             </p>
             <button
               onClick={load}
               className="h-11 px-6 rounded-xl border border-bk-green-400 text-bk-green-500 text-sm font-semibold hover:bg-bk-green-50 transition-colors cursor-pointer"
             >
-              다시 시도
+              {t.retry}
             </button>
           </div>
         ) : posts.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-4 py-16">
             <p className="text-center text-base text-bk-gray-500 whitespace-pre-line">
-              {'아직 게시글이 없어요\n첫 글을 남겨보세요'}
+              {b.empty}
             </p>
           </div>
         ) : (
@@ -110,7 +113,7 @@ export function BoardClient() {
             </div>
             {/* 목록 바로 아래에 붙인다. sentinel 뒤에 두면 화면 맨 밑으로 밀린다 (8185304) */}
             {!hasMore && (
-              <p className="text-center text-xs text-bk-gray-400 py-6">모든 게시글을 불러왔어요</p>
+              <p className="text-center text-xs text-bk-gray-400 py-6">{b.allLoaded}</p>
             )}
           </>
         )}

@@ -8,6 +8,12 @@ import { Avatar } from '@/components/board/Avatar';
 import { LikeButton } from '@/components/board/LikeButton';
 import { FavoriteOffIcon, SmsIcon, SubdirectoryIcon } from '@/components/board/icons';
 import type { Comment, CommentReply } from '@/types/community';
+import { getServerLocale, languageAlternates } from '@/lib/server-locale';
+import { localizePath } from '@/lib/i18n';
+import { boardText } from '@/lib/board-translations';
+import { getMessages } from '@/lib/translations';
+import type { Locale } from '@/lib/i18n';
+import { formatTimeAgo } from '@/lib/format-time';
 
 const BASE_URL = 'https://bingket-landing.vercel.app';
 
@@ -42,12 +48,13 @@ function extractDescription(
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const locale = await getServerLocale();
   const { id } = await params;
   const post = await fetchPost(id);
-  if (!post) return { title: '빙킷 게시판' };
+  if (!post) return { title: `${getMessages(locale).board} | Bingket` };
 
   const description = extractDescription(post.body, post.author, post.bingo);
-  const url = `${BASE_URL}/board/${id}`;
+  const url = `${BASE_URL}${localizePath(`/board/${id}`, locale)}`;
   const ogImage = post.imageUrls?.[0]
     ? { url: post.imageUrls[0], width: 1200, height: 630, alt: post.title }
     : { url: `${BASE_URL}/images/og_default.png`, width: 1200, height: 630, alt: '빙킷 게시판' };
@@ -59,17 +66,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   ];
 
   return {
-    title: `${post.title} | 빙킷 게시판`,
+    title: `${post.title} | ${getMessages(locale).board} | Bingket`,
     description,
     keywords,
-    alternates: { canonical: url },
+    alternates: { canonical: url, languages: languageAlternates(`/board/${id}`) },
     openGraph: {
       type: 'article',
       title: post.title,
       description,
       url,
       siteName: '빙킷',
-      locale: 'ko_KR',
+      locale,
       images: [ogImage],
       publishedTime: new Date(post.createdAt).toISOString(),
       authors: [post.isAnonymous ? '익명' : post.author],
@@ -84,7 +91,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function ReplyItemWeb({ reply, postAuthorId }: { reply: CommentReply; postAuthorId: string }) {
+function ReplyItemWeb({ reply, postAuthorId, locale }: { reply: CommentReply; postAuthorId: string; locale: Locale }) {
   const isPostAuthor = reply.userId === postAuthorId;
   return (
     <div className="flex mt-2 mb-3" itemScope itemType="https://schema.org/Comment">
@@ -94,7 +101,7 @@ function ReplyItemWeb({ reply, postAuthorId }: { reply: CommentReply; postAuthor
           <Avatar avatarUrl={reply.avatarUrl} author={reply.author} seed={reply.isAnonymous ? reply.userId : undefined} size={32} />
           <span className="text-sm font-semibold text-bk-gray-900 truncate" itemProp="author">{reply.author}</span>
           {isPostAuthor && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-bk-green-200 text-bk-green-800 shrink-0">작성자</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-bk-green-200 text-bk-green-800 shrink-0">{boardText[locale].author}</span>
           )}
           <div className="flex items-center gap-1 ml-auto text-bk-gray-700 shrink-0">
             <FavoriteOffIcon size={20} />
@@ -108,16 +115,16 @@ function ReplyItemWeb({ reply, postAuthorId }: { reply: CommentReply; postAuthor
   );
 }
 
-function CommentItemWeb({ comment, postAuthorId }: { comment: Comment; postAuthorId: string }) {
+function CommentItemWeb({ comment, postAuthorId, locale }: { comment: Comment; postAuthorId: string; locale: Locale }) {
   const isPostAuthor = comment.userId === postAuthorId;
 
   if (comment.isDeleted) {
     return (
       <div>
-        <p className="text-sm text-bk-gray-400 pb-6 border-b border-bk-gray-200 px-4">(삭제된 댓글입니다.)</p>
+        <p className="text-sm text-bk-gray-400 pb-6 border-b border-bk-gray-200 px-4">{boardText[locale].deleted}</p>
         {comment.replies?.map((r) => (
           <div key={r.id} className="px-4">
-            <ReplyItemWeb reply={r} postAuthorId={postAuthorId} />
+            <ReplyItemWeb reply={r} postAuthorId={postAuthorId} locale={locale} />
           </div>
         ))}
       </div>
@@ -130,7 +137,7 @@ function CommentItemWeb({ comment, postAuthorId }: { comment: Comment; postAutho
         <Avatar avatarUrl={comment.avatarUrl} author={comment.author} seed={comment.isAnonymous ? comment.userId : undefined} size={32} />
         <span className="text-sm font-semibold text-bk-gray-900 truncate" itemProp="author">{comment.author}</span>
         {isPostAuthor && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-bk-green-200 text-bk-green-800 shrink-0">작성자</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-bk-green-200 text-bk-green-800 shrink-0">{boardText[locale].author}</span>
         )}
         <div className="flex items-center gap-1 ml-auto text-bk-gray-700 shrink-0">
           <FavoriteOffIcon size={20} />
@@ -140,13 +147,16 @@ function CommentItemWeb({ comment, postAuthorId }: { comment: Comment; postAutho
       <p className="text-sm text-bk-gray-900 leading-relaxed" itemProp="text">{comment.body}</p>
       <time dateTime={comment.createdAt} itemProp="dateCreated" className="block text-[10px] text-bk-gray-500 mt-1 text-right pb-2">{comment.createdAt}</time>
       {comment.replies?.map((r) => (
-        <ReplyItemWeb key={r.id} reply={r} postAuthorId={postAuthorId} />
+        <ReplyItemWeb key={r.id} reply={r} postAuthorId={postAuthorId} locale={locale} />
       ))}
     </div>
   );
 }
 
 export default async function PostDetailPage({ params }: Props) {
+  const locale = await getServerLocale();
+  const t = getMessages(locale);
+  const b = boardText[locale];
   const { id } = await params;
   const [post, comments] = await Promise.all([fetchPost(id), fetchComments(id)]);
 
@@ -157,7 +167,7 @@ export default async function PostDetailPage({ params }: Props) {
   const textBlocks = blocks?.filter((b): b is Extract<typeof b, { type: 'text' }> => b.type === 'text') ?? [];
   const mediaBlocks = blocks?.filter((b) => b.type !== 'text') ?? [];
   const description = extractDescription(post.body, post.author, bingoData);
-  const postUrl = `${BASE_URL}/board/${id}`;
+  const postUrl = `${BASE_URL}${localizePath(`/board/${id}`, locale)}`;
   const isoDate = new Date(post.createdAt).toISOString();
 
   const fullText = [
@@ -174,7 +184,7 @@ export default async function PostDetailPage({ params }: Props) {
       '@context': 'https://schema.org',
       '@type': 'SocialMediaPosting',
       '@id': postUrl,
-      inLanguage: 'ko',
+      inLanguage: locale,
       headline: post.title,
       text: fullText,
       keywords: [
@@ -260,7 +270,7 @@ export default async function PostDetailPage({ params }: Props) {
       ))}
 
       <div className="w-full flex justify-center">
-        <div className="w-full max-w-lg bg-white min-h-screen border-x border-bk-gray-200">
+        <div className="w-full max-w-lg bg-bk-white min-h-screen border-x border-bk-gray-200">
 
           <BoardHeader />
 
@@ -277,7 +287,7 @@ export default async function PostDetailPage({ params }: Props) {
                 <Avatar avatarUrl={post.avatarUrl} author={post.author} seed={post.isAnonymous ? post.id : undefined} size={40} />
                 <div className="flex items-baseline gap-1 min-w-0">
                   <span className="text-[15px] text-bk-gray-800 truncate" itemProp="name">{post.author}</span>
-                  <time dateTime={isoDate} className="text-xs text-bk-gray-600 shrink-0">· {post.timeAgo}</time>
+                  <time dateTime={isoDate} className="text-xs text-bk-gray-600 shrink-0">· {formatTimeAgo(post.createdAt, locale)}</time>
                 </div>
               </address>
 
@@ -358,7 +368,7 @@ export default async function PostDetailPage({ params }: Props) {
               {/* 좋아요 / 댓글 수 */}
               <div className="flex items-center gap-4 mt-3 pb-4 border-b border-bk-gray-200">
                 <LikeButton likeCount={post.likeCount} />
-                <div className="flex items-center gap-1 text-bk-gray-700" aria-label={`댓글 ${post.commentCount}개`}>
+                <div className="flex items-center gap-1 text-bk-gray-700" aria-label={`${b.comments} ${post.commentCount}`}>
                   <SmsIcon />
                   <span className="text-sm">{post.commentCount}</span>
                 </div>
@@ -366,13 +376,13 @@ export default async function PostDetailPage({ params }: Props) {
             </div>
 
             {/* 댓글 섹션 */}
-            <section aria-label="댓글" className="pt-2 pb-4">
+            <section aria-label={b.comments} className="pt-2 pb-4">
               {comments.length === 0 ? (
-                <p className="text-center text-base text-bk-gray-500 py-10">아직 댓글이 없어요</p>
+                <p className="text-center text-base text-bk-gray-500 py-10">{b.noComments}</p>
               ) : (
                 <div>
                   {comments.map((comment) => (
-                    <CommentItemWeb key={comment.id} comment={comment} postAuthorId={post.userId} />
+                    <CommentItemWeb key={comment.id} comment={comment} postAuthorId={post.userId} locale={locale} />
                   ))}
                 </div>
               )}
@@ -381,18 +391,18 @@ export default async function PostDetailPage({ params }: Props) {
 
           {/* 앱에서 댓글 달기 CTA */}
           <div className="mx-4 mb-8 p-4 rounded-2xl bg-linear-to-tr from-bk-green-50 to-bk-green-100 border border-bk-green-200">
-            <p className="text-sm font-semibold text-bk-gray-900 mb-1">댓글을 달고 싶다면?</p>
-            <p className="text-xs text-bk-gray-700 mb-3">앱에서 직접 참여하고 소통해보세요</p>
+            <p className="text-sm font-semibold text-bk-gray-900 mb-1">{b.replyInApp}</p>
+            <p className="text-xs text-bk-gray-700 mb-3">{b.appPrompt}</p>
             <div className="flex gap-2">
               <a href="https://apps.apple.com/kr/app/%EB%B9%99%ED%82%B7-bingket/id6761634987" target="_blank" rel="noopener noreferrer"
-                className="flex-1 h-9 rounded-lg bg-white border border-bk-gray-300 text-bk-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-bk-gray-400 transition-colors">
+                className="flex-1 h-9 rounded-lg bg-bk-white border border-bk-gray-300 text-bk-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-bk-gray-400 transition-colors">
                 <img src="/images/apple_logo.png" alt="" width={14} height={14} className="pb-0.5"/>
-                앱스토어
+                {t.appStore}
               </a>
               <a href="https://play.google.com/store/apps/details?id=com.day.bingket.app" target="_blank" rel="noopener noreferrer"
-                className="flex-1 h-9 rounded-lg bg-white border border-bk-gray-300 text-bk-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-bk-gray-400 transition-colors">
+                className="flex-1 h-9 rounded-lg bg-bk-white border border-bk-gray-300 text-bk-gray-800 text-xs font-medium flex items-center justify-center gap-1.5 hover:border-bk-gray-400 transition-colors">
                 <img src="/images/google_logo.svg" alt="" width={14} height={14}/>
-                플레이스토어
+                {t.playStore}
               </a>
             </div>
           </div>

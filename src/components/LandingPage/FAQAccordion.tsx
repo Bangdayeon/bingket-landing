@@ -32,7 +32,7 @@ export default function FAQAccordion({ faqs }: { faqs: FAQItem[] }) {
           <dd
             className={`overflow-hidden transition-all duration-200 ease-in-out ${openIndex === i ? 'max-h-96 pb-5' : 'max-h-0'}`}
           >
-            <p className="text-gray-600 leading-relaxed">{a}</p>
+            <p className="text-bk-gray-600 leading-relaxed">{a}</p>
           </dd>
         </div>
       ))}

@@ -5,6 +5,7 @@ export type GridType = '3x3' | '4x3' | '4x4' | 'check';
 export interface BingoThemeConfig {
   id: string;
   displayName: string;
+  names: Record<string, string>;
   images: {
     '3x3': string;
     '4x3': string;
@@ -31,7 +32,7 @@ export const GRID_CONFIGS: Record<
 export async function fetchThemes(): Promise<Record<string, BingoThemeConfig>> {
   if (themeCache) return themeCache;
 
-  const { data, error } = await supabase.from('bingo_themes').select('*');
+  const { data, error } = await supabase.from('bingo_themes').select('id, display_name, names, grid_3x3_url, grid_4x3_url, grid_4x4_url, check_url, foreground_color, sort_order').order('sort_order').order('id');
   if (error || !data?.length) return {};
 
   const map: Record<string, BingoThemeConfig> = {};
@@ -40,6 +41,7 @@ export async function fetchThemes(): Promise<Record<string, BingoThemeConfig>> {
     const config: BingoThemeConfig = {
       id: row.id,
       displayName: row.display_name,
+      names: row.names ?? {},
       images: {
         '3x3': row.grid_3x3_url,
         '4x3': row.grid_4x3_url,
@@ -55,6 +57,10 @@ export async function fetchThemes(): Promise<Record<string, BingoThemeConfig>> {
 
   themeCache = map;
   return map;
+}
+
+export function getThemeName(theme: BingoThemeConfig, locale: string): string {
+  return theme.names[locale] ?? theme.names.en ?? theme.names.ko ?? theme.displayName ?? theme.id;
 }
 
 export async function getThemeImageUrl(theme: string, grid: GridType): Promise<string | null> {

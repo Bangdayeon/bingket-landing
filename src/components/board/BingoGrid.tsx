@@ -100,7 +100,7 @@ export function BingoGrid({ cells, grid, title, theme }: BingoGridProps) {
       {cells.map((cell, i) => (
         <div
           key={i}
-          className="aspect-square rounded border border-bk-gray-300 bg-white flex items-center justify-center p-1"
+          className="aspect-square rounded border border-bk-gray-300 bg-bk-white flex items-center justify-center p-1"
         >
           <span className="text-center leading-tight text-bk-gray-900 line-clamp-2 text-[10px]">
             {cell}
