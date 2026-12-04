@@ -3,8 +3,7 @@
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { ArrowBackIcon } from './board/icons'
-import { LanguageSwitcher, useLocalizedPath, useMessages } from './LocaleProvider'
-import { Suspense } from 'react'
+import { useLocalizedPath, useMessages } from './LocaleProvider'
 
 export default function BoardHeader() {
   const router = useRouter()
@@ -27,7 +26,6 @@ export default function BoardHeader() {
         <Image src="/images/logo.png" alt="빙킷" width={32} height={32} />
         <Image src="/images/logo_text.png" alt="빙킷" width={70} height={17} className="contain-content" />
       </button>
-      <Suspense><LanguageSwitcher /></Suspense>
     </div>
   )
 }

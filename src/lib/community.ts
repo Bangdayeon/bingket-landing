@@ -3,12 +3,7 @@ import type { CommunityPost, Comment, CommentReply, StoredBlock } from '@/types/
 
 export const PAGE_SIZE = 15;
 
-// 카테고리를 되살릴 땐 아래 select에 category를 넣고, 이 파일의 category 주석들을 함께 푼다.
-const POST_SELECT = `
-  id, title, content, like_count, comment_count, created_at, user_id, image_urls, is_anonymous, bingo_snapshot,
-  users ( display_name, avatar_url ),
-  bingo_boards ( id, title, grid, theme, bingo_cells ( position, content ) )
-`;
+const BINGO_CATEGORY = 'bingo_memo';
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -67,7 +62,7 @@ export function mapPost(p: {
     id: p.id,
     title: p.title,
     userId: p.user_id,
-    author: isAnonymous ? '익명' : (user?.display_name ?? '(알 수 없음)'),
+    author: isAnonymous ? '익명' : (user?.display_name?.trim() || '(알 수 없음)'),
     isAnonymous,
     avatarUrl: isAnonymous ? null : (user?.avatar_url ?? null),
     timeAgo: timeAgo(p.created_at),
@@ -91,34 +86,33 @@ export function mapPost(p: {
   };
 }
 
-// 카테고리 필터를 되살릴 땐 (page, category) 시그니처와 아래 eq를 함께 되돌린다.
-export async function fetchPosts(page: number): Promise<CommunityPost[]> {
-  const { data, error } = await supabase
-    .from('posts')
-    .select(POST_SELECT)
-    .eq('is_deleted', false)
-    // .eq('category', category)
-    .order('created_at', { ascending: false })
-    .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+type PostId = { id: string };
 
-  // 조회 실패를 빈 배열로 삼키면 "글이 없음"으로 보인다. 화면이 구분하게 던진다.
+async function fetchBingoPostsByIds(ids: string[]): Promise<CommunityPost[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.rpc('community_posts', { p_ids: ids, p_limit: 100 });
   if (error) throw error;
-  return (data ?? []).map((p) => mapPost(p as Parameters<typeof mapPost>[0]));
+  return (data ?? [])
+    .filter((p: { category: string }) => p.category === BINGO_CATEGORY)
+    .map((p: Parameters<typeof mapPost>[0]) => mapPost(p));
+}
+
+export async function fetchPosts(page: number): Promise<CommunityPost[]> {
+  const { data, error } = await supabase.rpc('bingos_post_ids', {
+    p_offset: page * PAGE_SIZE,
+    p_limit: PAGE_SIZE,
+  });
+  if (error) throw error;
+  return fetchBingoPostsByIds(((data ?? []) as PostId[]).map((p) => p.id));
 }
 
 export async function fetchPost(id: string): Promise<CommunityPost | null> {
-  const { data, error } = await supabase
-    .from('posts')
-    .select(POST_SELECT)
-    .eq('id', id)
-    .eq('is_deleted', false)
-    .single();
-
-  /* PGRST116은 .single()이 행을 못 찾은 경우, 22P02는 URL의 id가 uuid 형식이
-     아닌 경우다. 둘 다 "없는 글"(404)이고, 나머지는 조회 실패라 던진다. */
+  const { data, error } = await supabase.rpc('community_posts', { p_id: id, p_limit: 1 });
+  // 잘못된 UUID는 없는 글로 처리한다.
   if (error && error.code !== 'PGRST116' && error.code !== '22P02') throw error;
-  if (error || !data) return null;
-  return mapPost(data as Parameters<typeof mapPost>[0]);
+  const post = data?.[0];
+  if (error || !post || post.category !== BINGO_CATEGORY) return null;
+  return mapPost(post as Parameters<typeof mapPost>[0]);
 }
 
 export function parseBlocks(content: string): StoredBlock[] | null {
@@ -149,6 +143,7 @@ export async function fetchPostsForSitemap(): Promise<{ id: string; created_at: 
     .from('posts')
     .select('id, created_at')
     .eq('is_deleted', false)
+    .eq('category', BINGO_CATEGORY)
     .order('created_at', { ascending: false })
     .limit(1000);
   return (data ?? []) as { id: string; created_at: string }[];
@@ -162,14 +157,7 @@ export async function searchPosts(query: string): Promise<CommunityPost[]> {
   if (rpcError) throw rpcError;
   if (!ids || ids.length === 0) return [];
 
-  const { data, error } = await supabase
-    .from('posts')
-    .select(POST_SELECT)
-    .eq('is_deleted', false)
-    .in('id', ids as string[]);
-
-  if (error) throw error;
-  return (data ?? []).map((p) => mapPost(p as Parameters<typeof mapPost>[0]));
+  return fetchBingoPostsByIds((ids as PostId[]).map((p) => p.id));
 }
 
 export async function fetchComments(postId: string): Promise<Comment[]> {

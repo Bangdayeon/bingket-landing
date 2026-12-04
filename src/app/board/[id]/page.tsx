@@ -44,7 +44,7 @@ function extractDescription(
   }
 
   const truncated = clean.length > 120 ? `${clean.slice(0, 120)}…` : clean;
-  return truncated || `${author}이 빙킷 게시판에 공유한 게시글입니다.`;
+  return truncated || `${author}이 빙킷 빙고 구경에 공유한 글입니다.`;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `${BASE_URL}${localizePath(`/board/${id}`, locale)}`;
   const ogImage = post.imageUrls?.[0]
     ? { url: post.imageUrls[0], width: 1200, height: 630, alt: post.title }
-    : { url: `${BASE_URL}/images/og_default.png`, width: 1200, height: 630, alt: '빙킷 게시판' };
+    : { url: `${BASE_URL}/images/og_default.png`, width: 1200, height: 630, alt: '빙킷 빙고 구경' };
 
   const keywords = [
     '빙고', '빙킷', '목표달성', '자기계발', '버킷리스트', '투두리스트',
@@ -252,7 +252,7 @@ export default async function PostDetailPage({ params }: Props) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: '빙킷', item: BASE_URL },
-        { '@type': 'ListItem', position: 2, name: '게시판', item: `${BASE_URL}/board` },
+        { '@type': 'ListItem', position: 2, name: '빙고 구경', item: `${BASE_URL}/board` },
         { '@type': 'ListItem', position: 3, name: post.title, item: postUrl },
       ],
     },

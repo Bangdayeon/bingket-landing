@@ -2,7 +2,7 @@ import type { Locale } from './i18n';
 
 const messages = {
   ko: {
-    makeBingo: '빙고 만들기', board: '게시판', tryIt: '체험해보기', appStore: '앱스토어 다운로드', playStore: '플레이스토어 다운로드',
+    makeBingo: '빙고 만들기', board: '빙고 구경', tryIt: '체험해보기', appStore: '앱스토어 다운로드', playStore: '플레이스토어 다운로드',
     hero: '빙고로 이루는 버킷 리스트, 빙킷', heroDetail: '투두리스트·버킷리스트·자기계발 목표를 빙고로 채워가세요.',
     howTitle: '3단계로 시작하는 빙킷', howDetail: '지금 시작해도 5분이면 충분해요',
     howSteps: [

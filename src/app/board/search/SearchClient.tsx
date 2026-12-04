@@ -1,5 +1,4 @@
 'use client';
-import { useLocalizedPath } from '@/components/LocaleProvider';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,8 +7,6 @@ import type { CommunityPost } from '@/types/community';
 import { PostCard } from '@/components/board/PostCard';
 import { ArrowBackIcon, CloseIcon, SearchIcon } from '@/components/board/icons';
 import { useBoardText, useMessages } from '@/components/LocaleProvider';
-import { LanguageSwitcher } from '@/components/LocaleProvider';
-import { Suspense } from 'react';
 
 const MAX_RECENT = 10;
 const STORAGE_KEY = 'bingket-recent-searches';
@@ -33,7 +30,6 @@ export function SearchClient() {
   const b = useBoardText();
   const t = useMessages();
   const router = useRouter();
-  const localized = useLocalizedPath();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [value, setValue] = useState('');
@@ -86,7 +82,6 @@ export function SearchClient() {
     <>
       {/* 헤더 */}
       <div className="flex items-center gap-3 px-4 h-[60px]">
-        <Suspense><LanguageSwitcher /></Suspense>
         <button
           onClick={() => router.back()}
           aria-label={t.back}
@@ -94,8 +89,14 @@ export function SearchClient() {
         >
           <ArrowBackIcon />
         </button>
-        <div className="flex-1 flex items-center gap-1 bg-bk-gray-200 rounded-xl h-12 px-3">
-          <SearchIcon className={value ? 'text-bk-gray-800' : 'text-bk-gray-500'} />
+        <form
+          onSubmit={(e) => { e.preventDefault(); runSearch(value); }}
+          className="flex-1 flex items-center gap-1 bg-bk-gray-200 rounded-xl h-12 px-3"
+          role="search"
+        >
+          <button type="submit" aria-label={t.search} className="cursor-pointer shrink-0">
+            <SearchIcon className={value ? 'text-bk-gray-800' : 'text-bk-gray-500'} />
+          </button>
           <input
             ref={inputRef}
             value={value}
@@ -103,13 +104,14 @@ export function SearchClient() {
               setValue(e.target.value);
               if (!e.target.value) { setResults(null); setFailed(false); }
             }}
-            onKeyDown={(e) => { if (e.key === 'Enter') runSearch(value); }}
+            type="search"
             placeholder={t.search}
             maxLength={50}
             className="flex-1 min-w-0 bg-transparent text-base text-bk-gray-800 outline-none placeholder:text-bk-gray-500"
           />
           {value && (
             <button
+              type="button"
               onClick={() => { setValue(''); setResults(null); setFailed(false); inputRef.current?.focus(); }}
               aria-label={b.delete}
               className="text-bk-gray-800 cursor-pointer shrink-0"
@@ -117,7 +119,7 @@ export function SearchClient() {
               <CloseIcon />
             </button>
           )}
-        </div>
+        </form>
       </div>
 
       {/* 로딩 */}
